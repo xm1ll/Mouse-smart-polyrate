@@ -75,7 +75,7 @@ mod tests {
         "LaunchExecutable": "dowser.exe",
         "bIsApplication": true,
         "DisplayName": "Cities Skylines",
-        "InstallLocation": "D:\\papka\\CitiesSkylines",
+        "InstallLocation": "D:\\Games\\ExampleGame",
         "AppName": "bcbc03d8812a44c18f41cf7d5f849265",
         "MainGameAppName": ""
     }"#;
@@ -85,7 +85,7 @@ mod tests {
         let g = parse_item(GAME).unwrap();
         assert_eq!(g.name, "Cities Skylines");
         assert_eq!(g.executable, "dowser.exe");
-        assert_eq!(g.install_dir, PathBuf::from(r"D:\papka\CitiesSkylines"));
+        assert_eq!(g.install_dir, PathBuf::from(r"D:\Games\ExampleGame"));
     }
 
     #[test]
