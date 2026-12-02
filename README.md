@@ -59,3 +59,11 @@ The background process writes `%APPDATA%\LamzuSmartRate\status.txt` once a secon
 ## Safety
 
 The app never writes to a mouse model unless it is verified in the registry. It does not change firmware, DFU, or other settings.
+
+## Credits
+
+Protocol information for WLmouse Beast X 4K and WLmouse Ying, and the Lamzu CompX framing, comes from the [OpenMouse protocol project](https://github.com/OpenMouse-Project/mouse-protocol) (AGPL-3.0). Thanks to its contributors.
+
+## License
+
+Licensed under the [GNU Affero General Public License v3.0](LICENSE). See `LICENSE`.
