@@ -1,21 +1,20 @@
-//! Launcher window (egui): dashboard, profiles, games, settings, and tray integration.
+//! Launcher window (egui): dashboard, profiles, games, and settings.
+//! The tray and the device monitor run in the background process (`lamzu-smart-rate-bg`).
 
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use eframe::egui::{self, Color32, RichText};
-use tray_icon::menu::MenuEvent;
-use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
 
 use crate::autostart;
 use crate::discovery::{self, GameEntry};
 use crate::hardware::registry::{self, Connection, Verification};
-use crate::engine::{Engine, Snapshot};
+use crate::engine::Snapshot;
+use crate::ipc;
 use crate::i18n::{fill, set_english, tr};
 use crate::launcher;
 use crate::storage::config::{AppProfile, Config, StartupMode};
-use crate::tray::Tray;
 
 const OK: Color32 = Color32::from_rgb(0x22, 0xC5, 0x5E);
 const BAD: Color32 = Color32::from_rgb(0xEF, 0x44, 0x44);
@@ -102,14 +101,12 @@ enum Page {
 pub struct LauncherApp {
     config: Config,
     config_path: PathBuf,
-    engine: Engine,
-    tray: Option<Tray>,
+    snap: Snapshot,
     page: Page,
     games: Vec<GameEntry>,
     filter: String,
     new_profile_rate: u32,
     message: String,
-    quitting: bool,
     dark: bool,
     autostart_on: bool,
     exe_path: PathBuf,
@@ -258,23 +255,18 @@ impl LauncherApp {
             None => fill(tr("конфиг: {}"), &[&path.display().to_string()]),
         };
         let folders: Vec<PathBuf> = config.general.scan_folders.iter().map(PathBuf::from).collect();
-        let auto = config.general.startup_mode == StartupMode::Auto;
-        let engine = Engine::start(config.clone(), auto);
-        let tray = Tray::new(auto).ok();
         Self {
             config,
             config_path: path,
-            engine,
-            tray,
+            snap: ipc::read_snapshot().unwrap_or_else(background_missing),
             page: Page::Dashboard,
             games: discovery::scan_all(&folders),
             filter: String::new(),
             new_profile_rate: 8000,
             message,
-            quitting: false,
             dark: load_dark(),
             autostart_on: autostart::is_enabled(),
-            exe_path: std::env::current_exe().unwrap_or_default(),
+            exe_path: background_exe(),
         }
     }
 
@@ -288,7 +280,6 @@ impl LauncherApp {
         });
         match result {
             Ok(()) => {
-                self.engine.update_config(self.config.clone());
                 self.message = fill(tr("сохранено: {}"), &[&self.config_path.display().to_string()]);
             }
             Err(err) => self.message = fill(tr("не сохранено: {}"), &[&err]),
@@ -299,9 +290,6 @@ impl LauncherApp {
         set_english(english);
         self.config.general.language = if english { "en".into() } else { "ru".into() };
         self.save();
-        if let Some(tray) = self.tray.as_ref() {
-            tray.refresh_labels();
-        }
     }
 
     fn user_folders(&self) -> Vec<PathBuf> {
@@ -332,44 +320,6 @@ impl LauncherApp {
         self.message = fill(tr("добавлено: {} (нажмите «Сохранить», чтобы применить)"), &[&game.name]);
     }
 
-    fn handle_tray(&mut self, ctx: &egui::Context) {
-        while let Ok(event) = MenuEvent::receiver().try_recv() {
-            let Some(tray) = self.tray.as_ref() else { break };
-            if event.id == tray.show_id {
-                show_window(ctx);
-            } else if event.id == tray.auto_id {
-                let on = !self.engine.auto();
-                self.engine.set_auto(on);
-                tray.set_auto_checked(on);
-            } else if event.id == tray.quit_id {
-                self.quitting = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            }
-        }
-        while let Ok(event) = TrayIconEvent::receiver().try_recv() {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                show_window(ctx);
-            }
-        }
-    }
-
-    fn update_tray_tooltip(&mut self, snap: &Snapshot) {
-        let Some(tray) = self.tray.as_mut() else { return };
-        let name = if snap.model.is_empty() { tr("мышь не найдена").to_string() } else { snap.model.clone() };
-        let rate = snap.rate.map(|hz| format!("{hz} Hz")).unwrap_or_else(|| "— Hz".into());
-        let battery = match snap.battery {
-            Some(b) if b.charging => fill(tr("батарея {}% (заряжается)"), &[&b.percent.to_string()]),
-            Some(b) => fill(tr("батарея {}%"), &[&b.percent.to_string()]),
-            None => tr("батарея —").into(),
-        };
-        tray.set_tooltip(&format!("LAMZU SMART RATE\n{name}\n{rate} · {battery}"));
-    }
-
     fn sidebar(&mut self, ui: &mut egui::Ui) {
         let p = palette(self.dark);
         ui.label(RichText::new("LAMZU").size(22.0).strong().color(p.accent));
@@ -395,7 +345,7 @@ impl LauncherApp {
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
             // Leave room at the bottom for the corner buttons (theme and language).
             ui.add_space(60.0);
-            let auto = self.engine.auto();
+            let auto = self.snap.auto;
             ui.horizontal(|ui| {
                 dot(ui, if auto { OK } else { p.muted });
                 let text = if auto { tr("Автопереключение: вкл") } else { tr("Автопереключение: выкл") };
@@ -455,7 +405,7 @@ impl LauncherApp {
         ui.add_space(6.0);
         card(ui, p, |ui| {
             ui.horizontal(|ui| {
-                let auto = self.engine.auto();
+                let auto = self.snap.auto;
                 ui.label(RichText::new(tr("Режим")).strong());
                 let clicked = if auto {
                     ui.add(primary_button(p, tr("Авто · включено"))).clicked()
@@ -463,10 +413,7 @@ impl LauncherApp {
                     ui.button(tr("Авто · выключено")).clicked()
                 };
                 if clicked {
-                    self.engine.set_auto(!auto);
-                    if let Some(tray) = self.tray.as_ref() {
-                        tray.set_auto_checked(!auto);
-                    }
+                    self.set_auto(!auto);
                 }
             });
             ui.add_space(4.0);
@@ -619,9 +566,6 @@ impl LauncherApp {
         card(ui, p, |ui| {
             ui.label(RichText::new(tr("Поведение программы")).strong());
             ui.add_space(4.0);
-            if ui.checkbox(&mut self.config.general.close_to_tray, tr("Сворачивать в трей при закрытии")).changed() {
-                self.save();
-            }
             if ui.checkbox(&mut self.config.general.start_minimized, tr("Запускать свернутым в трей")).changed() {
                 self.save();
             }
@@ -668,28 +612,42 @@ impl LauncherApp {
     }
 }
 
-fn show_window(ctx: &egui::Context) {
-    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+/// Path of the background process, next to this window's executable.
+fn background_exe() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join("lamzu-smart-rate-bg.exe")))
+        .unwrap_or_else(|| PathBuf::from("lamzu-smart-rate-bg.exe"))
+}
+
+/// Shown when the background process is not running or its status is stale.
+fn background_missing() -> Snapshot {
+    Snapshot {
+        message: tr("фоновый процесс не запущен").into(),
+        ..Snapshot::default()
+    }
+}
+
+impl LauncherApp {
+    /// Turns automatic switching on or off. The background process picks the change up from the config.
+    fn set_auto(&mut self, on: bool) {
+        self.config.general.startup_mode = if on { StartupMode::Auto } else { StartupMode::Manual };
+        self.save();
+        self.snap.auto = on;
+    }
 }
 
 impl eframe::App for LauncherApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
 
-        // Closing hides the window to the tray when the setting is on; otherwise the app exits.
-        // "Выход" in the tray always quits.
-        let close = ctx.input(|i| i.viewport().close_requested());
-        if close && !self.quitting && self.config.general.close_to_tray {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-        }
+        // Status comes from the background process; without a fresh status it is not running.
+        self.snap = ipc::read_snapshot().unwrap_or_else(background_missing);
+        let snap = self.snap.clone();
 
-        self.handle_tray(&ctx);
-        let snap = self.engine.snapshot();
-        self.update_tray_tooltip(&snap);
-        // Keep ticking so the tray tooltip and status stay fresh, even when hidden.
-        ctx.request_repaint_after(Duration::from_millis(500));
+        // Redraw once a second: enough for the tray tooltip and the status line, and cheaper
+        // than a faster refresh.
+        ctx.request_repaint_after(Duration::from_millis(1000));
 
         let p = palette(self.dark);
 
@@ -754,26 +712,15 @@ impl eframe::App for LauncherApp {
         }
     }
 
-    fn on_exit(&mut self) {
-        self.engine.shutdown();
-    }
-}
-
-/// True when the app should start hidden: the setting, or the `--minimized` argument
-/// that "Start with Windows" passes.
-pub fn start_hidden(config: &Config) -> bool {
-    config.general.start_minimized || std::env::args().any(|a| a == "--minimized")
 }
 
 /// Opens the window.
 pub fn run() -> eframe::Result {
-    let (config, _) = Config::load_or_default(&config_path());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("LAMZU SMART RATE")
             .with_inner_size([980.0, 640.0])
-            .with_min_inner_size([760.0, 520.0])
-            .with_visible(!start_hidden(&config)),
+            .with_min_inner_size([760.0, 520.0]),
         ..Default::default()
     };
     eframe::run_native(

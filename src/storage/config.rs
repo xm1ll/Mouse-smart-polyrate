@@ -46,7 +46,7 @@ pub struct General {
     /// Interface language: "ru" or "en".
     #[serde(default = "default_language")]
     pub language: String,
-    /// Closing the window hides it to the tray instead of quitting.
+    /// Unused since the tray moved to the background process, which always stays running.
     #[serde(default = "default_true")]
     pub close_to_tray: bool,
     /// Open hidden in the tray at startup.

@@ -11,13 +11,15 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crate::core::{ApplicationState, PollingController, SysinfoSource, TickOutcome};
+use crate::core::sink::MouseLink;
+use crate::hardware::beast_x4k::Beast4kDevice;
+use crate::hardware::detect::{find_beast_channels, find_config_channel};
 use crate::hardware::device::Battery;
-use crate::hardware::hid_transport::HidTransport;
-use crate::hardware::{find_config_channel, hid_transport, LamzuDevice, RateFamily};
+use crate::hardware::hid_transport::{HidTransport, Report4Hid};
+use crate::hardware::{hid_transport, registry, LamzuDevice};
 use crate::i18n::{fill, tr};
 use crate::storage::Config;
 
-type Device = LamzuDevice<HidTransport>;
 
 const RECONNECT_EVERY: Duration = Duration::from_secs(3);
 const RATE_EVERY: Duration = Duration::from_secs(2);
@@ -33,6 +35,8 @@ pub struct Snapshot {
     pub state: String,
     /// Last event or error, for the status line.
     pub message: String,
+    /// Automatic switching is on.
+    pub auto: bool,
 }
 
 impl Default for Snapshot {
@@ -44,6 +48,7 @@ impl Default for Snapshot {
             battery: None,
             state: tr("остановлено").into(),
             message: tr("ищу мышь...").into(),
+            auto: false,
         }
     }
 }
@@ -82,7 +87,9 @@ impl Engine {
     }
 
     pub fn snapshot(&self) -> Snapshot {
-        self.snapshot.lock().map(|s| s.clone()).unwrap_or_default()
+        let mut snap = self.snapshot.lock().map(|s| s.clone()).unwrap_or_default();
+        snap.auto = self.auto();
+        snap
     }
 
     pub fn auto(&self) -> bool {
@@ -126,13 +133,34 @@ fn sleep_checked(total: Duration, stop: &AtomicBool) {
     }
 }
 
-/// Opens the mouse. Returns the device and its model name.
-fn connect() -> Result<(Device, String, RateFamily), String> {
+/// Opens the mouse: a CompX-protocol mouse first, then a Beast X 4K. Returns the link and its name.
+fn connect() -> Result<(Box<dyn MouseLink>, String), String> {
     let api = hidapi::HidApi::new().map_err(|e| fill(tr("HID недоступен: {}"), &[&e.to_string()]))?;
     let candidates = hid_transport::list(&api);
-    let (channel, model) = find_config_channel(&candidates).map_err(|e| e.to_string())?;
-    let transport = HidTransport::open(&api, &channel.path).map_err(|e| e.to_string())?;
-    Ok((LamzuDevice::new(transport, model.family), model.name.to_string(), model.family))
+
+    let compx = find_config_channel(&candidates);
+    if let Ok((channel, model)) = &compx {
+        let transport = HidTransport::open(&api, &channel.path).map_err(|e| e.to_string())?;
+        let link: Box<dyn MouseLink> = Box::new(LamzuDevice::new(transport, model.family));
+        return Ok((link, model.name.to_string()));
+    }
+
+    // Beast X 4K: the report-4 interface is not known in advance, so try each one that
+    // answers a read. Writes stay off unless the model is verified in the registry.
+    for channel in find_beast_channels(&candidates) {
+        let Ok(transport) = Report4Hid::open(&api, &channel.path) else { continue };
+        let Some(model) = registry::find(channel.vendor_id, channel.product_id) else { continue };
+        let mut device = Beast4kDevice::new(transport, model.verification == registry::Verification::Verified);
+        if device.read_polling_rate().is_ok() {
+            let link: Box<dyn MouseLink> = Box::new(device);
+            return Ok((link, model.name.to_string()));
+        }
+    }
+
+    Err(match compx {
+        Err(err) => err.to_string(),
+        Ok(_) => String::from("мышь не найдена"),
+    })
 }
 
 fn monitor(
@@ -146,7 +174,7 @@ fn monitor(
     let interval = Duration::from_millis(config.general.check_interval_ms);
 
     'connection: while !stop.load(Ordering::SeqCst) {
-        let (device, model, _family) = match connect() {
+        let (device, model) = match connect() {
             Ok(found) => found,
             Err(err) => {
                 update(&snapshot, |s| {
@@ -212,7 +240,7 @@ fn monitor(
 
             if last_rate.elapsed() >= RATE_EVERY {
                 last_rate = Instant::now();
-                match controller.sink_mut().read_polling_rate() {
+                match controller.sink_mut().read_rate() {
                     Ok(hz) => update(&snapshot, |s| s.rate = Some(hz)),
                     Err(_) => {
                         update(&snapshot, |s| s.connected = false);
@@ -222,7 +250,7 @@ fn monitor(
             }
             if last_battery.elapsed() >= BATTERY_EVERY {
                 last_battery = Instant::now();
-                if let Ok(b) = controller.sink_mut().read_battery() {
+                if let Some(b) = controller.sink_mut().read_battery() {
                     update(&snapshot, |s| s.battery = Some(b));
                 }
             }

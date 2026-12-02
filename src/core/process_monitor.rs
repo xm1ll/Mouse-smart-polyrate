@@ -1,7 +1,7 @@
 //! Lists running executable names. The controller depends on the trait, so
 //! tests can feed scripted process lists.
 
-use sysinfo::{ProcessesToUpdate, System};
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 use thiserror::Error;
 
 #[derive(Debug, Clone, Error, PartialEq, Eq)]
@@ -29,7 +29,12 @@ impl SysinfoSource {
 
 impl ProcessSource for SysinfoSource {
     fn running_executables(&mut self) -> Result<Vec<String>, ProcessError> {
-        self.system.refresh_processes(ProcessesToUpdate::All, true);
+        // Names only: skip CPU, memory and disk figures, which cost the most to read.
+        self.system.refresh_processes_specifics(
+            ProcessesToUpdate::All,
+            true,
+            ProcessRefreshKind::nothing(),
+        );
         let names = self
             .system
             .processes()

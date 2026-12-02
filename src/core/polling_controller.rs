@@ -98,10 +98,17 @@ impl<P: ProcessSource, S: RateSink> PollingController<P, S> {
 
         let desired = match self.mode {
             OperatingMode::Manual(hz) => Desired { hertz: hz, source: RateSource::Default },
-            OperatingMode::Auto => match self.processes.running_executables() {
-                Ok(running) => desired_rate(&self.config, &running),
-                Err(err) => return TickOutcome::ProcessListFailed(err),
-            },
+            OperatingMode::Auto => {
+                // With no enabled profile there is nothing to match, so skip the process scan.
+                if self.config.profiles.iter().any(|p| p.enabled) {
+                    match self.processes.running_executables() {
+                        Ok(running) => desired_rate(&self.config, &running),
+                        Err(err) => return TickOutcome::ProcessListFailed(err),
+                    }
+                } else {
+                    desired_rate(&self.config, &[])
+                }
+            }
         };
 
         if self.candidate.as_ref() == Some(&desired) {

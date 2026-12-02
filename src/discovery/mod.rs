@@ -35,6 +35,11 @@ pub struct GameEntry {
     pub launch: Launch,
 }
 
+/// True for a Windows executable file name (`.exe`, any case).
+pub fn is_exe_name(name: &str) -> bool {
+    name.to_ascii_lowercase().ends_with(".exe")
+}
+
 /// Each immediate subfolder of `root` is one game. The executable is guessed
 /// inside that subfolder. Folders with no game-like executable are still listed,
 /// so the user can see them, but they have no profile name until chosen.
@@ -103,11 +108,11 @@ pub fn scan_all(user_folders: &[PathBuf]) -> Vec<GameEntry> {
         entries.extend(scan_folder(folder));
     }
 
+    // Only real .exe files are games for this app: drop entries with no executable
+    // or with a launcher script, shortcut, or other non-exe target.
+    entries.retain(|e| e.executable.as_deref().is_some_and(is_exe_name));
     let mut seen = std::collections::HashSet::new();
-    entries.retain(|e| match &e.executable {
-        Some(exe) => seen.insert(exe.to_ascii_lowercase()),
-        None => true,
-    });
+    entries.retain(|e| seen.insert(e.executable.as_deref().unwrap_or_default().to_ascii_lowercase()));
     entries.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
     entries
 }
@@ -147,6 +152,16 @@ mod tests {
         assert_eq!(shooter.source, Source::Folder);
         assert!(matches!(&shooter.launch, Launch::Exe(p) if p.ends_with("shooter-win64.exe")));
         fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn only_exe_names_pass_the_filter() {
+        assert!(is_exe_name("cs2.exe"));
+        assert!(is_exe_name("GAME.EXE"));
+        assert!(!is_exe_name("start.bat"));
+        assert!(!is_exe_name("game.lnk"));
+        assert!(!is_exe_name("game.exe.config"));
+        assert!(!is_exe_name("README"));
     }
 
     #[test]

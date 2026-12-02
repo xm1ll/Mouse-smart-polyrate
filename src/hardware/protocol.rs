@@ -189,8 +189,12 @@ pub enum RateFamily {
     /// but no capture shows its code in this family, and the project rule is
     /// not to send unverified bytes.
     Wireless8k,
+    /// WLmouse Beast X 4K: the settings block stores an index into
+    /// 125, 250, 500, 1000, 2000, 4000 Hz (OpenMouse `WLMOUSE_4K_POLLING_RATES`).
+    Beast4k,
 }
 
+const BEAST_4K_TABLE: &[(u32, u8)] = &[(125, 0), (250, 1), (500, 2), (1000, 3), (2000, 4), (4000, 5)];
 const WIRED_1K_TABLE: &[(u32, u8)] = &[(125, 0x08), (250, 0x04), (500, 0x02), (1000, 0x01)];
 const WIRELESS_8K_TABLE: &[(u32, u8)] = &[(1000, 0x10), (2000, 0x20), (4000, 0x40), (8000, 0x80)];
 
@@ -199,6 +203,7 @@ impl RateFamily {
         match self {
             RateFamily::Wired1k => WIRED_1K_TABLE,
             RateFamily::Wireless8k => WIRELESS_8K_TABLE,
+            RateFamily::Beast4k => BEAST_4K_TABLE,
         }
     }
 
@@ -206,8 +211,19 @@ impl RateFamily {
         self.table().iter().find(|(hz, _)| *hz == hertz).map(|(_, code)| *code)
     }
 
+    /// Decodes a rate code read from the mouse.
+    ///
+    /// The 8K receiver can report 1000 Hz with the 125–1000 code `0x01` (seen on
+    /// hardware after the mouse was set to 1000 Hz from the wired family). Reads
+    /// accept that code; writes still use the 8K table code only.
     pub fn hertz_for(self, code: u8) -> Option<u32> {
-        self.table().iter().find(|(_, c)| *c == code).map(|(hz, _)| *hz)
+        if let Some(hz) = self.table().iter().find(|(_, c)| *c == code).map(|(hz, _)| *hz) {
+            return Some(hz);
+        }
+        match self {
+            RateFamily::Wireless8k if code == 0x01 => Some(1000),
+            _ => None,
+        }
     }
 
     pub fn supported_hertz(self) -> Vec<u32> {
@@ -260,9 +276,16 @@ mod tests {
 
     #[test]
     fn same_code_means_different_rate_per_family() {
-        // 0x01 is 1000 Hz on the wired family but is not in the 8K table.
+        // 0x01 is 1000 Hz on the wired family. The 8K receiver also reports it on read,
+        // but writes to 1000 Hz still use the 8K code 0x10.
         assert_eq!(RateFamily::Wired1k.hertz_for(0x01), Some(1000));
-        assert_eq!(RateFamily::Wireless8k.hertz_for(0x01), None);
+        assert_eq!(RateFamily::Wireless8k.hertz_for(0x01), Some(1000));
+        assert_eq!(RateFamily::Wireless8k.code_for(1000), Some(0x10));
+    }
+
+    #[test]
+    fn unknown_code_still_rejected_on_8k() {
+        assert_eq!(RateFamily::Wireless8k.hertz_for(0x55), None);
     }
 
     #[test]

@@ -11,7 +11,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.2.3"
 sysinfo = "0.40.5"
 serde_json = "1.0.154"
-eframe = "0.38.0"
+eframe = { version = "0.38.0", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
 tray-icon = "0.27.0"
 rfd = "0.18.0"
 
@@ -23,9 +23,20 @@ hid = ["dep:hidapi"]
 
 [dev-dependencies]
 
+[profile.release]
+# Smaller, faster release binary with no debug info.
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
 [[bin]]
 name = "lamzu-smart-rate"
 path = "src/main.rs"
+
+[[bin]]
+name = "lamzu-smart-rate-bg"
+path = "src/bin/lamzu-smart-rate-bg.rs"
 
 [target."cfg(windows)".dependencies]
 winreg = "0.56.0"

@@ -15,5 +15,6 @@ pub mod gui;
 pub mod tray;
 pub mod hardware;
 pub mod i18n;
+pub mod ipc;
 pub mod launcher;
 pub mod storage;

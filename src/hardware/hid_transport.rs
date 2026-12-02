@@ -49,3 +49,36 @@ impl Transport for HidTransport {
         Ok(buf)
     }
 }
+
+/// Report-4 channel for the Beast X 4K: output report 4 out, input report 4 in.
+pub struct Report4Hid {
+    device: HidDevice,
+}
+
+impl Report4Hid {
+    pub fn open(api: &HidApi, path: &str) -> Result<Self, TransportError> {
+        let c_path = CString::new(path).map_err(io)?;
+        let device = api.open_path(&c_path).map_err(io)?;
+        Ok(Self { device })
+    }
+}
+
+impl crate::hardware::beast_x4k::Report4Transport for Report4Hid {
+    fn send(&mut self, body: &[u8; crate::hardware::beast_x4k::BODY_LEN]) -> Result<(), TransportError> {
+        let mut report = [0u8; crate::hardware::beast_x4k::BODY_LEN + 1];
+        report[0] = crate::hardware::beast_x4k::REPORT_ID;
+        report[1..].copy_from_slice(body);
+        self.device.write(&report).map(|_| ()).map_err(io)
+    }
+
+    fn recv(&mut self, timeout_ms: u32) -> Result<Option<[u8; crate::hardware::beast_x4k::BODY_LEN]>, TransportError> {
+        let mut buf = [0u8; crate::hardware::beast_x4k::BODY_LEN + 1];
+        let n = self.device.read_timeout(&mut buf, timeout_ms as i32).map_err(io)?;
+        if n == 0 || buf[0] != crate::hardware::beast_x4k::REPORT_ID {
+            return Ok(None);
+        }
+        let mut body = [0u8; crate::hardware::beast_x4k::BODY_LEN];
+        body.copy_from_slice(&buf[1..]);
+        Ok(Some(body))
+    }
+}

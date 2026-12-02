@@ -6,7 +6,8 @@
 //!
 //! `Verification::Verified` means the rate read/write was tested on a real
 //! device of this model. `Unverified` means the id comes from the catalogue
-//! only, and the app must not claim it works.
+//! only, and the app must not claim it works. Writes to an unverified model
+//! are refused by the device layer.
 
 use crate::hardware::protocol::RateFamily;
 
@@ -18,6 +19,15 @@ pub enum Verification {
     Unverified,
 }
 
+/// Which protocol talks to the model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Protocol {
+    /// CompX-style feature reports (Lamzu, and WLmouse Ying).
+    Compx,
+    /// WLmouse Beast X 4K: output/input report 4 with CRC-16 framing.
+    Beast4k,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SupportedModel {
     pub vendor_id: u16,
@@ -25,6 +35,7 @@ pub struct SupportedModel {
     pub name: &'static str,
     pub family: RateFamily,
     pub connection: Connection,
+    pub protocol: Protocol,
     pub verification: Verification,
 }
 
@@ -37,6 +48,8 @@ pub enum Connection {
 
 /// Lamzu's own vendor id, used by Maya X and its receivers.
 pub const LAMZU_VENDOR_ID: u16 = 0x373E;
+/// WLmouse's vendor id (Beast X 4K, Ying).
+pub const WLMOUSE_VENDOR_ID: u16 = 0x36A7;
 
 pub const SUPPORTED: &[SupportedModel] = &[
     SupportedModel {
@@ -45,6 +58,7 @@ pub const SUPPORTED: &[SupportedModel] = &[
         name: "Maya X (8K receiver)",
         family: RateFamily::Wireless8k,
         connection: Connection::Receiver8k,
+        protocol: Protocol::Compx,
         verification: Verification::Verified,
     },
     SupportedModel {
@@ -53,6 +67,7 @@ pub const SUPPORTED: &[SupportedModel] = &[
         name: "Maya X (1K receiver)",
         family: RateFamily::Wired1k,
         connection: Connection::Receiver1k,
+        protocol: Protocol::Compx,
         verification: Verification::Unverified,
     },
     SupportedModel {
@@ -61,6 +76,34 @@ pub const SUPPORTED: &[SupportedModel] = &[
         name: "Maya X (wired)",
         family: RateFamily::Wired1k,
         connection: Connection::Wired,
+        protocol: Protocol::Compx,
+        verification: Verification::Unverified,
+    },
+    SupportedModel {
+        vendor_id: WLMOUSE_VENDOR_ID,
+        product_id: 0xA874,
+        name: "WLmouse Ying (wireless)",
+        family: RateFamily::Wireless8k,
+        connection: Connection::Receiver8k,
+        protocol: Protocol::Compx,
+        verification: Verification::Unverified,
+    },
+    SupportedModel {
+        vendor_id: WLMOUSE_VENDOR_ID,
+        product_id: 0xA875,
+        name: "WLmouse Ying (wired)",
+        family: RateFamily::Wired1k,
+        connection: Connection::Wired,
+        protocol: Protocol::Compx,
+        verification: Verification::Unverified,
+    },
+    SupportedModel {
+        vendor_id: WLMOUSE_VENDOR_ID,
+        product_id: 0xA887,
+        name: "WLmouse Beast X 4K",
+        family: RateFamily::Beast4k,
+        connection: Connection::Wired,
+        protocol: Protocol::Beast4k,
         verification: Verification::Unverified,
     },
 ];
@@ -88,6 +131,15 @@ mod tests {
         for pid in [0x001C, 0x001D] {
             assert_eq!(find(LAMZU_VENDOR_ID, pid).unwrap().verification, Verification::Unverified);
         }
+    }
+
+    #[test]
+    fn new_wlmouse_models_are_unverified() {
+        for pid in [0xA874, 0xA875, 0xA887] {
+            let m = find(WLMOUSE_VENDOR_ID, pid).unwrap();
+            assert_eq!(m.verification, Verification::Unverified);
+        }
+        assert_eq!(find(WLMOUSE_VENDOR_ID, 0xA887).unwrap().protocol, Protocol::Beast4k);
     }
 
     #[test]
