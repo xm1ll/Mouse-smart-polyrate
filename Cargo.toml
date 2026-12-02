@@ -1,0 +1,31 @@
+[package]
+name = "lamzu-smart-rate"
+version = "0.1.0"
+edition = "2021"
+description = "Automatic polling-rate switching for Lamzu mice"
+
+[dependencies]
+thiserror = "2"
+hidapi = { version = "2", default-features = false, features = ["windows-native"], optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.3"
+sysinfo = "0.40.5"
+serde_json = "1.0.154"
+eframe = "0.38.0"
+tray-icon = "0.27.0"
+rfd = "0.18.0"
+
+[features]
+default = ["hid"]
+# Real HID transport. Off by default so the protocol and core logic build and
+# test without a device or a C toolchain.
+hid = ["dep:hidapi"]
+
+[dev-dependencies]
+
+[[bin]]
+name = "lamzu-smart-rate"
+path = "src/main.rs"
+
+[target."cfg(windows)".dependencies]
+winreg = "0.56.0"

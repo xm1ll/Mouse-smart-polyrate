@@ -1,0 +1,30 @@
+# LAMZU SMART RATE example configuration.
+# Copy to the app's config location; the app falls back to defaults if this file is broken.
+
+[general]
+enabled = true
+default_polling_rate = 1000
+check_interval_ms = 500
+startup_mode = "auto"
+debounce_ticks = 2
+
+[[profiles]]
+name = "Counter-Strike 2"
+executable = "cs2.exe"
+polling_rate = 8000
+enabled = true
+priority = 100
+
+[[profiles]]
+name = "VALORANT"
+executable = "VALORANT-Win64-Shipping.exe"
+polling_rate = 8000
+enabled = true
+priority = 100
+
+[[profiles]]
+name = "Chrome"
+executable = "chrome.exe"
+polling_rate = 1000
+enabled = true
+priority = 10
