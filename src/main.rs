@@ -1,4 +1,4 @@
-//! LAMZU SMART RATE command-line entry point.
+//! MOUSE SMART POLYRATE command-line entry point.
 //!
 //! Only the read-only `probe` command exists for now. It finds the Lamzu
 //! config channel and prints the current polling rate. It never writes.
@@ -16,7 +16,7 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
         #[cfg(feature = "hid")]
-        "gui" => match lamzu_smart_rate::gui::run() {
+        "gui" => match mouse_smart_polyrate::gui::run() {
             Ok(()) => ExitCode::SUCCESS,
             Err(err) => {
                 eprintln!("gui failed: {err}");
@@ -24,7 +24,7 @@ fn main() -> ExitCode {
             }
         },
         "games" => {
-            let games = lamzu_smart_rate::discovery::scan_all(&[]);
+            let games = mouse_smart_polyrate::discovery::scan_all(&[]);
             println!("{} games found", games.len());
             for g in &games {
                 println!(
@@ -38,7 +38,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         "run" => {
-            let path = std::env::args().nth(2).unwrap_or_else(|| "lamzu-smart-rate.toml".into());
+            let path = std::env::args().nth(2).unwrap_or_else(|| "mouse-smart-polyrate.toml".into());
             let seconds = std::env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(60u64);
             run(std::path::Path::new(&path), seconds)
         }
@@ -59,7 +59,7 @@ fn set_test() -> ExitCode {
 
 #[cfg(feature = "hid")]
 fn set_test() -> ExitCode {
-    use lamzu_smart_rate::hardware::{find_config_channel, hid_transport, LamzuDevice};
+    use mouse_smart_polyrate::hardware::{find_config_channel, hid_transport, LamzuDevice};
 
     let api = match hidapi::HidApi::new() {
         Ok(api) => api,
@@ -135,9 +135,9 @@ fn run(_config: &std::path::Path, _seconds: u64) -> ExitCode {
 #[cfg(feature = "hid")]
 fn run(config_path: &std::path::Path, seconds: u64) -> ExitCode {
     use std::time::{Duration, Instant};
-    use lamzu_smart_rate::core::{PollingController, SysinfoSource, TickOutcome};
-    use lamzu_smart_rate::hardware::{find_config_channel, hid_transport, LamzuDevice};
-    use lamzu_smart_rate::storage::Config;
+    use mouse_smart_polyrate::core::{PollingController, SysinfoSource, TickOutcome};
+    use mouse_smart_polyrate::hardware::{find_config_channel, hid_transport, LamzuDevice};
+    use mouse_smart_polyrate::storage::Config;
 
     let (config, load_err) = Config::load_or_default(config_path);
     if let Some(err) = load_err {
@@ -204,7 +204,7 @@ fn probe() -> ExitCode {
 
 #[cfg(feature = "hid")]
 fn probe() -> ExitCode {
-    use lamzu_smart_rate::hardware::{find_config_channel, hid_transport, LamzuDevice};
+    use mouse_smart_polyrate::hardware::{find_config_channel, hid_transport, LamzuDevice};
 
     let api = match hidapi::HidApi::new() {
         Ok(api) => api,

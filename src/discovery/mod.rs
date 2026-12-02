@@ -124,7 +124,7 @@ mod tests {
     /// Builds `<tmp>/<unique>/` with the given `(relative path, size)` files.
     fn fixture(files: &[(&str, usize)]) -> PathBuf {
         let root = std::env::temp_dir().join(format!(
-            "lsr-folder-{}-{}",
+            "msp-folder-{}-{}",
             std::process::id(),
             std::thread::current().name().unwrap_or("t").replace("::", "_")
         ));

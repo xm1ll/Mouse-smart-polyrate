@@ -1,5 +1,5 @@
 //! Launcher window (egui): dashboard, profiles, games, and settings.
-//! The tray and the device monitor run in the background process (`lamzu-smart-rate-bg`).
+//! The tray and the device monitor run in the background process (`mouse-smart-polyrate-bg`).
 
 use std::fs;
 use std::path::PathBuf;
@@ -67,11 +67,25 @@ fn palette(dark: bool) -> Palette {
     if dark { NIGHT } else { LIGHT }
 }
 
+/// Settings folder of the previous name. Copied once into the new folder, if the new one is missing.
+pub fn migrate_legacy_dir() {
+    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    let old_dir = base.join("LamzuSmartRate");
+    let new_dir = base.join("MouseSmartPolyRate");
+    if new_dir.exists() || !old_dir.exists() {
+        return;
+    }
+    let _ = fs::create_dir_all(&new_dir);
+    for name in ["config.toml", "theme.txt"] {
+        let _ = fs::copy(old_dir.join(name), new_dir.join(name));
+    }
+}
+
 pub fn config_path() -> PathBuf {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    base.join("LamzuSmartRate").join("config.toml")
+    base.join("MouseSmartPolyRate").join("config.toml")
 }
 
 fn theme_path() -> PathBuf {
@@ -322,8 +336,8 @@ impl LauncherApp {
 
     fn sidebar(&mut self, ui: &mut egui::Ui) {
         let p = palette(self.dark);
-        ui.label(RichText::new("LAMZU").size(22.0).strong().color(p.accent));
-        ui.label(RichText::new("SMART RATE").size(13.0).strong().color(p.muted));
+        ui.label(RichText::new("MOUSE SMART").size(20.0).strong().color(p.accent));
+        ui.label(RichText::new("POLYRATE").size(13.0).strong().color(p.muted));
         ui.add_space(18.0);
         let pages = [
             (Page::Dashboard, tr("Главная")),
@@ -616,8 +630,8 @@ impl LauncherApp {
 fn background_exe() -> PathBuf {
     std::env::current_exe()
         .ok()
-        .and_then(|p| p.parent().map(|d| d.join("lamzu-smart-rate-bg.exe")))
-        .unwrap_or_else(|| PathBuf::from("lamzu-smart-rate-bg.exe"))
+        .and_then(|p| p.parent().map(|d| d.join("mouse-smart-polyrate-bg.exe")))
+        .unwrap_or_else(|| PathBuf::from("mouse-smart-polyrate-bg.exe"))
 }
 
 /// Shown when the background process is not running or its status is stale.
@@ -718,13 +732,13 @@ impl eframe::App for LauncherApp {
 pub fn run() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("LAMZU SMART RATE")
+            .with_title("MOUSE SMART POLYRATE")
             .with_inner_size([980.0, 640.0])
             .with_min_inner_size([760.0, 520.0]),
         ..Default::default()
     };
     eframe::run_native(
-        "LAMZU SMART RATE",
+        "MOUSE SMART POLYRATE",
         options,
         Box::new(|cc| {
             let app = LauncherApp::new();

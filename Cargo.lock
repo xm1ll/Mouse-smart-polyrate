@@ -1458,22 +1458,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "lamzu-smart-rate"
-version = "0.1.0"
-dependencies = [
- "eframe",
- "hidapi",
- "rfd",
- "serde",
- "serde_json",
- "sysinfo",
- "thiserror 2.0.21",
- "toml",
- "tray-icon",
- "winreg",
-]
-
-[[package]]
 name = "libappindicator"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1618,6 +1602,22 @@ checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
 dependencies = [
  "adler2",
  "simd-adler32",
+]
+
+[[package]]
+name = "mouse-smart-polyrate"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "hidapi",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "thiserror 2.0.21",
+ "toml",
+ "tray-icon",
+ "winreg",
 ]
 
 [[package]]

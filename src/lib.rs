@@ -1,4 +1,4 @@
-//! LAMZU SMART RATE core library.
+//! MOUSE SMART POLYRATE core library.
 //!
 //! - `hardware`: HID protocol and device manager (Phase 1).
 //! - `core`: process monitor, profile selection, polling controller (Phase 2).

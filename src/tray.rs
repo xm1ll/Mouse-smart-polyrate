@@ -52,7 +52,7 @@ impl Tray {
         let icon = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
-            .with_tooltip("LAMZU SMART RATE")
+            .with_tooltip("MOUSE SMART POLYRATE")
             .with_icon(badge_icon()?)
             .build()?;
 

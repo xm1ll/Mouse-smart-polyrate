@@ -2,11 +2,11 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-use lamzu_smart_rate::core::{
+use mouse_smart_polyrate::core::{
     ApplicationState, OperatingMode, PollingController, ProcessError, ProcessSource, RateError,
     RateSink, TickOutcome,
 };
-use lamzu_smart_rate::storage::config::{AppProfile, Config, General, StartupMode};
+use mouse_smart_polyrate::storage::config::{AppProfile, Config, General, StartupMode};
 
 /// Process source fed from a script: one entry per tick. Once the script
 /// runs out, the last entry repeats.
@@ -239,7 +239,7 @@ fn disabled_config_does_nothing() {
 
 #[test]
 fn real_process_list_contains_running_processes() {
-    use lamzu_smart_rate::core::SysinfoSource;
+    use mouse_smart_polyrate::core::SysinfoSource;
     let mut source = SysinfoSource::new().unwrap();
     let names = source.running_executables().unwrap();
     assert!(!names.is_empty());

@@ -1,5 +1,5 @@
 [package]
-name = "lamzu-smart-rate"
+name = "mouse-smart-polyrate"
 version = "0.1.0"
 edition = "2021"
 license = "AGPL-3.0-only"
@@ -32,17 +32,17 @@ codegen-units = 1
 strip = true
 
 [[bin]]
-name = "lamzu-smart-rate"
+name = "mouse-smart-polyrate"
 path = "src/main.rs"
 
 [[bin]]
-name = "lamzu-smart-rate-bg"
-path = "src/bin/lamzu-smart-rate-bg.rs"
+name = "mouse-smart-polyrate-bg"
+path = "src/bin/mouse-smart-polyrate-bg.rs"
 required-features = ["hid"]
 
 [[bin]]
-name = "lamzu-smart-rate-gui"
-path = "src/bin/lamzu-smart-rate-gui.rs"
+name = "mouse-smart-polyrate-gui"
+path = "src/bin/mouse-smart-polyrate-gui.rs"
 required-features = ["hid"]
 
 [target."cfg(windows)".dependencies]

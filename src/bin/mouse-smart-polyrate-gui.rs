@@ -2,5 +2,6 @@
 #![windows_subsystem = "windows"]
 
 fn main() -> eframe::Result {
-    lamzu_smart_rate::gui::run()
+    mouse_smart_polyrate::gui::migrate_legacy_dir();
+    mouse_smart_polyrate::gui::run()
 }

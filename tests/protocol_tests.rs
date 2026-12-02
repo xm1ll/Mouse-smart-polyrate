@@ -1,5 +1,5 @@
-use lamzu_smart_rate::hardware::detect::{find_config_channel, Candidate, DetectError};
-use lamzu_smart_rate::hardware::protocol::{
+use mouse_smart_polyrate::hardware::detect::{find_config_channel, Candidate, DetectError};
+use mouse_smart_polyrate::hardware::protocol::{
     build_reply, encode, parse_reply, polling_write, RateFamily, Status, REPORT_LEN,
 };
 

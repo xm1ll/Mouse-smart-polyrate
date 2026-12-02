@@ -60,7 +60,7 @@ mod win {
     /// True if this is the only running background process. The mutex handle is
     /// intentionally kept open for the life of the process.
     pub fn claim_single_instance() -> bool {
-        let name: Vec<u16> = "Local\\LamzuSmartRateBackground\0".encode_utf16().collect();
+        let name: Vec<u16> = "Local\\MouseSmartPolyRateBackground\0".encode_utf16().collect();
         // SAFETY: `name` is a valid NUL-terminated UTF-16 string that outlives the call.
         unsafe {
             let _handle = CreateMutexW(std::ptr::null_mut(), 0, name.as_ptr());
@@ -71,16 +71,17 @@ mod win {
 
 #[cfg(windows)]
 fn run() {
+    mouse_smart_polyrate::gui::migrate_legacy_dir();
     use std::path::{Path, PathBuf};
     use std::process::{Child, Command};
     use std::time::{Duration, Instant, SystemTime};
 
-    use lamzu_smart_rate::engine::{Engine, Snapshot};
-    use lamzu_smart_rate::gui::config_path;
-    use lamzu_smart_rate::i18n::{self, fill, tr};
-    use lamzu_smart_rate::ipc;
-    use lamzu_smart_rate::storage::config::{Config, StartupMode};
-    use lamzu_smart_rate::tray::Tray;
+    use mouse_smart_polyrate::engine::{Engine, Snapshot};
+    use mouse_smart_polyrate::gui::config_path;
+    use mouse_smart_polyrate::i18n::{self, fill, tr};
+    use mouse_smart_polyrate::ipc;
+    use mouse_smart_polyrate::storage::config::{Config, StartupMode};
+    use mouse_smart_polyrate::tray::Tray;
     use tray_icon::menu::MenuEvent;
     use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
 
@@ -98,7 +99,7 @@ fn run() {
                 return;
             }
         }
-        *gui = Command::new(sibling("lamzu-smart-rate-gui.exe")).spawn().ok();
+        *gui = Command::new(sibling("mouse-smart-polyrate-gui.exe")).spawn().ok();
     }
 
     fn mtime(path: &Path) -> Option<SystemTime> {
@@ -113,7 +114,7 @@ fn run() {
             Some(b) => fill(tr("батарея {}%"), &[&b.percent.to_string()]),
             None => tr("батарея —").into(),
         };
-        format!("LAMZU SMART RATE\n{name}\n{rate} · {battery}")
+        format!("MOUSE SMART POLYRATE\n{name}\n{rate} · {battery}")
     }
 
     if !win::claim_single_instance() {

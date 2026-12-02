@@ -1,6 +1,6 @@
 use std::fs;
 
-use lamzu_smart_rate::storage::config::{Config, ConfigError, StartupMode};
+use mouse_smart_polyrate::storage::config::{Config, ConfigError, StartupMode};
 
 const VALID: &str = r#"
 [general]
@@ -92,7 +92,7 @@ fn rejects_zero_rate_and_bad_interval() {
 
 #[test]
 fn corrupt_file_falls_back_to_defaults_and_reports_why() {
-    let dir = std::env::temp_dir().join(format!("lsr-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("msp-test-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join("broken.toml");
     fs::write(&path, "this is = [not toml").unwrap();
@@ -104,7 +104,7 @@ fn corrupt_file_falls_back_to_defaults_and_reports_why() {
 
 #[test]
 fn missing_file_falls_back_to_defaults() {
-    let path = std::env::temp_dir().join("lsr-definitely-missing-file.toml");
+    let path = std::env::temp_dir().join("msp-definitely-missing-file.toml");
     let (config, err) = Config::load_or_default(&path);
     assert_eq!(config, Config::default());
     assert!(matches!(err, Some(ConfigError::Io(_))));

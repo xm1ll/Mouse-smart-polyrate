@@ -6,7 +6,7 @@ Windows app that switches a gaming mouse's polling rate automatically: 8000 Hz w
 
 1. Download `Mouse-smart-polyrate-windows-x64.zip` from the [latest release](../../releases/latest).
 2. Unzip it to any folder. Keep the three `.exe` files together.
-3. Run `lamzu-smart-rate-bg.exe`. The tray icon appears and the launcher window opens.
+3. Run `mouse-smart-polyrate-bg.exe`. The tray icon appears and the launcher window opens.
 4. Pick the games you play: **Games** tab → add a folder with games, then **Add to profiles**.
 
 Windows may show a SmartScreen warning because the build is not code-signed. Choose *More info → Run anyway* if you trust the source.
@@ -35,16 +35,16 @@ cargo build --release
 
 The binaries land in `target\release\`:
 
-- `lamzu-smart-rate-bg.exe` — background process (tray, device monitor)
-- `lamzu-smart-rate-gui.exe` — launcher window
-- `lamzu-smart-rate.exe` — command line (`probe`, `set-test`, `run`, `games`)
+- `mouse-smart-polyrate-bg.exe` — background process (tray, device monitor)
+- `mouse-smart-polyrate-gui.exe` — launcher window
+- `mouse-smart-polyrate.exe` — command line (`probe`, `set-test`, `run`, `games`)
 
 Build without the HID backend (protocol and logic only): `cargo build --no-default-features`.
 
 ## Documentation
 
 - [docs/ADDING_A_MOUSE.md](docs/ADDING_A_MOUSE.md) — how to add a mouse model, and the verification rules.
-- `config/lamzu-smart-rate.example.toml` — configuration example.
+- `config/mouse-smart-polyrate.example.toml` — configuration example.
 
 ### Architecture
 
@@ -54,7 +54,7 @@ Build without the HID backend (protocol and logic only): `cargo build --no-defau
 - `src/engine.rs`, `src/tray.rs`, `src/ipc.rs` — background monitor, tray, status file shared with the window.
 - `src/gui.rs` — launcher window (egui), Russian and English UI.
 
-The background process writes `%APPDATA%\LamzuSmartRate\status.txt` once a second. The window reads it. Settings are in `config.toml` in the same folder.
+The background process writes `%APPDATA%\MouseSmartPolyRate\status.txt` once a second. The window reads it. Settings are in `config.toml` in the same folder.
 
 ## Safety
 

@@ -1,9 +1,9 @@
 use std::time::Duration;
 
-use lamzu_smart_rate::hardware::device::{DeviceError, LamzuDevice, MAX_POLLS};
-use lamzu_smart_rate::hardware::mock::MockTransport;
-use lamzu_smart_rate::hardware::protocol::{build_reply, RateFamily, Status, REPORT_LEN};
-use lamzu_smart_rate::hardware::transport::{Transport, TransportError};
+use mouse_smart_polyrate::hardware::device::{DeviceError, LamzuDevice, MAX_POLLS};
+use mouse_smart_polyrate::hardware::mock::MockTransport;
+use mouse_smart_polyrate::hardware::protocol::{build_reply, RateFamily, Status, REPORT_LEN};
+use mouse_smart_polyrate::hardware::transport::{Transport, TransportError};
 
 fn device(code: u8) -> LamzuDevice<MockTransport> {
     LamzuDevice::new(MockTransport::with_code(code), RateFamily::Wireless8k)
@@ -131,7 +131,7 @@ fn reply_for_another_command_is_rejected() {
 
 #[test]
 fn reads_battery_percent_and_charging_flag() {
-    use lamzu_smart_rate::hardware::device::Battery;
+    use mouse_smart_polyrate::hardware::device::Battery;
     let mut mock = MockTransport::with_code(0x80);
     mock.battery = Some((0, 87));
     let mut dev = LamzuDevice::new(mock, RateFamily::Wireless8k).with_settle(Duration::ZERO);
