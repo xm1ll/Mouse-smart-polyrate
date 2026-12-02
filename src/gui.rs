@@ -8,7 +8,7 @@ use std::time::Duration;
 use eframe::egui::{self, Color32, RichText};
 
 use crate::autostart;
-use crate::discovery::{self, GameEntry};
+use crate::discovery::{self, GameEntry, Launch, Source};
 use crate::hardware::registry::{self, Connection, Verification};
 use crate::engine::Snapshot;
 use crate::ipc;
@@ -521,6 +521,23 @@ impl LauncherApp {
             ui.add(egui::DragValue::new(&mut self.new_profile_rate).range(1..=8000).suffix(" Hz"));
             if ui.add(primary_button(p, tr("Пересканировать"))).clicked() {
                 self.rescan();
+            }
+            if ui.add(primary_button(p, tr("Добавить exe"))).clicked() {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_title(tr("Выберите игру (.exe)"))
+                    .add_filter("exe", &["exe"])
+                    .pick_file()
+                {
+                    let entry = GameEntry {
+                        name: path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                        source: Source::Folder,
+                        executable: path.file_name().map(|n| n.to_string_lossy().into_owned()),
+                        install_dir: path.parent().map(|d| d.to_path_buf()).unwrap_or_default(),
+                        launch: Launch::Exe(path.clone()),
+                    };
+                    self.add_game(&entry);
+                    self.save();
+                }
             }
         });
         ui.add_space(6.0);

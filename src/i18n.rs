@@ -68,6 +68,8 @@ const TABLE: &[(&str, &str)] = &[
     // Games
     ("Папки для поиска игр", "Game search folders"),
     ("Добавить папку", "Add folder"),
+    ("Добавить exe", "Add exe"),
+    ("Выберите игру (.exe)", "Choose a game (.exe)"),
     ("Папка, где лежат игры (каждая подпапка — игра)", "Folder with games (each subfolder is a game)"),
     ("Пока не выбрано. Укажите папку, где установлены игры, например D:\\Games.", "Nothing chosen yet. Pick a folder with games, for example D:\\Games."),
     ("Убрать", "Remove"),
