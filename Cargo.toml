@@ -37,6 +37,12 @@ path = "src/main.rs"
 [[bin]]
 name = "lamzu-smart-rate-bg"
 path = "src/bin/lamzu-smart-rate-bg.rs"
+required-features = ["hid"]
+
+[[bin]]
+name = "lamzu-smart-rate-gui"
+path = "src/bin/lamzu-smart-rate-gui.rs"
+required-features = ["hid"]
 
 [target."cfg(windows)".dependencies]
 winreg = "0.56.0"

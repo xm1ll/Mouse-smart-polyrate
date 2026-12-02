@@ -15,6 +15,7 @@ pub mod gui;
 pub mod tray;
 pub mod hardware;
 pub mod i18n;
+#[cfg(feature = "hid")]
 pub mod ipc;
 pub mod launcher;
 pub mod storage;

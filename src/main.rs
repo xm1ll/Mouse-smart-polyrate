@@ -10,6 +10,12 @@ fn main() -> ExitCode {
     match command.as_str() {
         "probe" => probe(),
         "set-test" => set_test(),
+        #[cfg(not(feature = "hid"))]
+        "gui" => {
+            eprintln!("the launcher needs the HID backend: cargo run --features hid -- gui");
+            ExitCode::from(2)
+        }
+        #[cfg(feature = "hid")]
         "gui" => match lamzu_smart_rate::gui::run() {
             Ok(()) => ExitCode::SUCCESS,
             Err(err) => {
